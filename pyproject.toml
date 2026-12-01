@@ -51,7 +51,7 @@ dev = [
     "pytest-sugar",
     "ruff>=0.12.0",
     "prek>=0.2.0",
-    "ty>=0.0.1a25",
+    "ty>=1.0.0",
     "mdxify>=0.2.34",
     "pytest-mock>=3.15.1",
     "fastmcp>=4.1.2",
