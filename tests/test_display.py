@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from atproto import models
 from atproto_client.models.dot_dict import DotDict
 from pydantic import BaseModel
 
@@ -17,13 +18,13 @@ class MockPydanticValue(BaseModel):
     text: str
 
 
-class MockRecord:
-    """mock record for testing."""
-
-    def __init__(self, uri: str, cid: str, value: object) -> None:
-        self.uri = uri
-        self.cid = cid
-        self.value = value
+def make_record(
+    uri: str, cid: str, value: object
+) -> models.ComAtprotoRepoListRecords.Record:
+    """build a record without validation, which would convert a plain dict."""
+    return models.ComAtprotoRepoListRecords.Record.model_construct(
+        uri=uri, cid=cid, value=value
+    )
 
 
 def test_display_records_with_pydantic_model(
@@ -31,13 +32,13 @@ def test_display_records_with_pydantic_model(
 ) -> None:
     """test display_records handles pydantic models correctly."""
     value = MockPydanticValue(title="test", text="hello world")
-    record = MockRecord(
+    record = make_record(
         uri="at://did:example/app.bsky.feed.post/123",
         cid="cid123",
         value=value,
     )
 
-    display_records("test.collection", [record], output_format=OutputFormat.COMPACT)  # ty: ignore[invalid-argument-type]
+    display_records("test.collection", [record], output_format=OutputFormat.COMPACT)
     captured = capsys.readouterr()
 
     assert "test.collection (1 record)" in captured.out
@@ -48,13 +49,13 @@ def test_display_records_with_pydantic_model(
 def test_display_records_with_dotdict(capsys: pytest.CaptureFixture[str]) -> None:
     """regression test for issue #1 - DotDict values should work."""
     value = DotDict({"title": "test track", "artist": "stoat", "fileType": "m4a"})
-    record = MockRecord(
+    record = make_record(
         uri="at://did:example/fm.plyr.track/456",
         cid="cid456",
         value=value,
     )
 
-    display_records("fm.plyr.track", [record], output_format=OutputFormat.COMPACT)  # ty: ignore[invalid-argument-type]
+    display_records("fm.plyr.track", [record], output_format=OutputFormat.COMPACT)
     captured = capsys.readouterr()
 
     assert "fm.plyr.track (1 record)" in captured.out
@@ -66,13 +67,13 @@ def test_display_records_with_dotdict(capsys: pytest.CaptureFixture[str]) -> Non
 def test_display_records_with_plain_dict(capsys: pytest.CaptureFixture[str]) -> None:
     """test display_records handles plain dicts."""
     value = {"title": "test", "content": "some content"}
-    record = MockRecord(
+    record = make_record(
         uri="at://did:example/custom.record/789",
         cid="cid789",
         value=value,
     )
 
-    display_records("custom.record", [record], output_format=OutputFormat.COMPACT)  # ty: ignore[invalid-argument-type]
+    display_records("custom.record", [record], output_format=OutputFormat.COMPACT)
     captured = capsys.readouterr()
 
     assert "custom.record (1 record)" in captured.out

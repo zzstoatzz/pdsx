@@ -14,6 +14,9 @@ import pytest
 from atproto_core.did_doc import DidDocument
 from atproto_crypto.consts import SECP256K1_JWT_ALG
 from atproto_crypto.did import format_did_key
+from atproto_identity.did.resolver import AsyncDidResolver
+from atproto_identity.handle.resolver import AsyncHandleResolver
+from atproto_identity.resolver import AsyncIdResolver
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
@@ -322,8 +325,9 @@ def test_plc_directory_defaults_to_plc_directory_and_honors_override(monkeypatch
 # -----------------------------------------------------------------------------
 
 
-class FakeResolver:
+class FakeResolver(AsyncIdResolver):
     def __init__(self, handles: dict[str, str], doc_handle: str | None) -> None:
+        super().__init__()
         handle_map = handles
         doc = DidDocument.from_dict(
             {
@@ -347,21 +351,23 @@ class FakeResolver:
             }
         )
 
-        class _Handles:
+        class _Handles(AsyncHandleResolver):
             async def resolve(self, handle: str) -> str | None:
                 return handle_map.get(handle)
 
-        class _Dids:
-            async def resolve(self, did: str) -> DidDocument | None:
+        class _Dids(AsyncDidResolver):
+            async def resolve(
+                self, did: str, force_refresh: bool = False
+            ) -> DidDocument | None:
                 return doc if did == DID else None
 
-        self.handle = _Handles()
-        self.did = _Dids()
+        self._handle = _Handles()
+        self._did = _Dids()
 
 
 async def test_handle_verified_both_ways():
     resolver = FakeResolver({"alice.test": DID}, "alice.test")
-    ident = await identity_mod.verify_identity("alice.test", resolver)  # ty: ignore[invalid-argument-type]
+    ident = await identity_mod.verify_identity("alice.test", resolver)
     assert ident.handle_verified
     assert ident.pds == "https://pds.example"
     assert ident.signing_key and ident.signing_key.startswith("did:key:z")
@@ -369,14 +375,14 @@ async def test_handle_verified_both_ways():
 
 async def test_handle_pointing_at_did_that_does_not_claim_it():
     resolver = FakeResolver({"impostor.test": DID, "alice.test": DID}, "alice.test")
-    ident = await identity_mod.verify_identity("impostor.test", resolver)  # ty: ignore[invalid-argument-type]
+    ident = await identity_mod.verify_identity("impostor.test", resolver)
     assert not ident.handle_verified
     assert "claims 'alice.test'" in (ident.reason or "")
 
 
 async def test_did_doc_claiming_a_handle_it_does_not_control():
     resolver = FakeResolver({"bsky.app": "did:plc:someoneelse"}, "bsky.app")
-    ident = await identity_mod.verify_identity(DID, resolver)  # ty: ignore[invalid-argument-type]
+    ident = await identity_mod.verify_identity(DID, resolver)
     assert not ident.handle_verified
     assert "resolves to did:plc:someoneelse" in (ident.reason or "")
 

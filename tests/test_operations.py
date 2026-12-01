@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from atproto import AsyncClient, models
+from atproto_client.models.dot_dict import DotDict
 
 from pdsx._internal.operations import (
     RecordNotFoundError,
@@ -45,7 +46,7 @@ class TestGetRecord:
             return_value=models.ComAtprotoRepoGetRecord.Response(
                 uri="at://did:plc:test123/app.bsky.actor.profile/self",
                 cid="testcid",
-                value={"description": "my bio"},  # ty: ignore[invalid-argument-type]
+                value=DotDict({"description": "my bio"}),
             )
         )
 
@@ -67,7 +68,7 @@ class TestGetRecord:
             return_value=models.ComAtprotoRepoGetRecord.Response(
                 uri="at://did:plc:test123/app.bsky.actor.profile/self",
                 cid="testcid",
-                value={"description": "my bio"},  # ty: ignore[invalid-argument-type]
+                value=DotDict({"description": "my bio"}),
             )
         )
 
@@ -449,7 +450,7 @@ class TestDescribeRepo:
         mock_response = models.ComAtprotoRepoDescribeRepo.Response(
             handle="test.bsky.social",
             did="did:plc:test123",
-            did_doc={},  # ty: ignore[invalid-argument-type]
+            did_doc=DotDict({}),
             collections=["app.bsky.feed.post", "app.bsky.actor.profile"],
             handle_is_correct=True,
         )
@@ -477,7 +478,7 @@ class TestDescribeRepo:
         mock_response = models.ComAtprotoRepoDescribeRepo.Response(
             handle="other.bsky.social",
             did="did:plc:other456",
-            did_doc={},  # ty: ignore[invalid-argument-type]
+            did_doc=DotDict({}),
             collections=["app.bsky.feed.post"],
             handle_is_correct=True,
         )
