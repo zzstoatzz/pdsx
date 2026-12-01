@@ -4,7 +4,7 @@ import json
 from typing import Any
 
 import httpx
-import jq  # type: ignore[unresolved-import]  # c extension, no stubs
+import jq
 from atproto_core.exceptions import AtProtocolError
 from atproto_core.nsid import validate_nsid
 from atproto_identity.resolver import AsyncIdResolver
@@ -189,7 +189,7 @@ def _truncate_query_response(result: Any, retry_cursor: str | None = None) -> An
 # -----------------------------------------------------------------------------
 
 
-@mcp.prompt("usage_guide")  # type: ignore[call-non-callable]
+@mcp.prompt("usage_guide")
 def usage_guide() -> str:
     """instructions for using pdsx MCP tools."""
     return """\
@@ -236,7 +236,7 @@ records are identified by AT-URIs:
 """
 
 
-@mcp.prompt("create_post_guide")  # type: ignore[call-non-callable]
+@mcp.prompt("create_post_guide")
 def create_post_guide() -> str:
     """instructions for creating posts."""
     return """\

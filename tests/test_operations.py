@@ -42,7 +42,7 @@ class TestGetRecord:
 
     async def test_full_uri_format(self, mock_client: AsyncClient) -> None:
         """test get with full at:// URI format."""
-        mock_client.com.atproto.repo.get_record = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.get_record = AsyncMock(
             return_value=models.ComAtprotoRepoGetRecord.Response(
                 uri="at://did:plc:test123/app.bsky.actor.profile/self",
                 cid="testcid",
@@ -64,7 +64,7 @@ class TestGetRecord:
 
     async def test_shorthand_uri_format(self, mock_client: AsyncClient) -> None:
         """test get with shorthand URI format (collection/rkey)."""
-        mock_client.com.atproto.repo.get_record = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.get_record = AsyncMock(
             return_value=models.ComAtprotoRepoGetRecord.Response(
                 uri="at://did:plc:test123/app.bsky.actor.profile/self",
                 cid="testcid",
@@ -92,10 +92,10 @@ class TestGetRecord:
         post = models.AppBskyFeedPost.Record(
             text="old", created_at="2026-09-02T00:00:00Z"
         )
-        mock_client.com.atproto.repo.get_record = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.get_record = AsyncMock(
             return_value=MagicMock(value=post)
         )
-        mock_client.com.atproto.repo.put_record = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.put_record = AsyncMock(
             return_value=models.ComAtprotoRepoPutRecord.Response(
                 uri="at://did:plc:test123/app.bsky.feed.post/3abc", cid="c"
             )
@@ -135,10 +135,10 @@ class TestUpdateRecord:
 
     async def test_full_uri_format(self, mock_client: AsyncClient) -> None:
         """test update with full at:// URI format."""
-        mock_client.com.atproto.repo.get_record = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.get_record = AsyncMock(
             return_value=MagicMock(value={"description": "old bio"})
         )
-        mock_client.com.atproto.repo.put_record = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.put_record = AsyncMock(
             return_value=models.ComAtprotoRepoPutRecord.Response(
                 uri="at://did:plc:test123/app.bsky.actor.profile/self",
                 cid="testcid",
@@ -156,10 +156,10 @@ class TestUpdateRecord:
 
     async def test_shorthand_uri_format(self, mock_client: AsyncClient) -> None:
         """test update with shorthand URI format (collection/rkey)."""
-        mock_client.com.atproto.repo.get_record = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.get_record = AsyncMock(
             return_value=MagicMock(value={"description": "old bio"})
         )
-        mock_client.com.atproto.repo.put_record = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.put_record = AsyncMock(
             return_value=models.ComAtprotoRepoPutRecord.Response(
                 uri="at://did:plc:test123/app.bsky.actor.profile/self",
                 cid="testcid",
@@ -187,10 +187,10 @@ class TestUpdateRecord:
         post = models.AppBskyFeedPost.Record(
             text="old", created_at="2026-09-02T00:00:00Z"
         )
-        mock_client.com.atproto.repo.get_record = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.get_record = AsyncMock(
             return_value=MagicMock(value=post)
         )
-        mock_client.com.atproto.repo.put_record = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.put_record = AsyncMock(
             return_value=models.ComAtprotoRepoPutRecord.Response(
                 uri="at://did:plc:test123/app.bsky.feed.post/3abc", cid="c"
             )
@@ -232,8 +232,8 @@ class TestDeleteRecord:
 
     async def test_full_uri_format(self, mock_client: AsyncClient) -> None:
         """test delete with full at:// URI format."""
-        mock_client.com.atproto.repo.get_record = AsyncMock()  # type: ignore[attr-defined]
-        mock_client.com.atproto.repo.delete_record = AsyncMock()  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.get_record = AsyncMock()
+        mock_client.com.atproto.repo.delete_record = AsyncMock()
 
         await delete_record(
             mock_client,
@@ -248,8 +248,8 @@ class TestDeleteRecord:
 
     async def test_shorthand_uri_format(self, mock_client: AsyncClient) -> None:
         """test delete with shorthand URI format (collection/rkey)."""
-        mock_client.com.atproto.repo.get_record = AsyncMock()  # type: ignore[attr-defined]
-        mock_client.com.atproto.repo.delete_record = AsyncMock()  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.get_record = AsyncMock()
+        mock_client.com.atproto.repo.delete_record = AsyncMock()
 
         await delete_record(
             mock_client,
@@ -271,10 +271,10 @@ class TestDeleteRecord:
         post = models.AppBskyFeedPost.Record(
             text="old", created_at="2026-09-02T00:00:00Z"
         )
-        mock_client.com.atproto.repo.get_record = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.get_record = AsyncMock(
             return_value=MagicMock(value=post)
         )
-        mock_client.com.atproto.repo.put_record = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.put_record = AsyncMock(
             return_value=models.ComAtprotoRepoPutRecord.Response(
                 uri="at://did:plc:test123/app.bsky.feed.post/3abc", cid="c"
             )
@@ -318,7 +318,7 @@ class TestListRecords:
             records=[],
             cursor=None,
         )
-        mock_client.com.atproto.repo.list_records = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.list_records = AsyncMock(
             return_value=mock_response
         )
 
@@ -341,7 +341,7 @@ class TestListRecords:
             records=[],
             cursor="next_page_cursor",
         )
-        mock_client.com.atproto.repo.list_records = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.list_records = AsyncMock(
             return_value=mock_response
         )
 
@@ -365,7 +365,7 @@ class TestCreateRecord:
 
     async def test_basic_create(self, mock_client: AsyncClient) -> None:
         """test basic record creation."""
-        mock_client.com.atproto.repo.create_record = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.create_record = AsyncMock(
             return_value=models.ComAtprotoRepoCreateRecord.Response(
                 uri="at://did:plc:test123/app.bsky.feed.post/abc123",
                 cid="testcid",
@@ -390,7 +390,7 @@ class TestCreateRecord:
 
     async def test_create_with_rkey(self, mock_client: AsyncClient) -> None:
         """test record creation with explicit rkey."""
-        mock_client.com.atproto.repo.create_record = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.create_record = AsyncMock(
             return_value=models.ComAtprotoRepoCreateRecord.Response(
                 uri="at://did:plc:test123/app.bsky.actor.profile/self",
                 cid="testcid",
@@ -423,7 +423,7 @@ class TestCreateRecord:
         self, mock_client: AsyncClient
     ) -> None:
         """test that existing $type and createdAt are not overwritten."""
-        mock_client.com.atproto.repo.create_record = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.create_record = AsyncMock(
             return_value=models.ComAtprotoRepoCreateRecord.Response(
                 uri="at://did:plc:test123/app.bsky.feed.post/abc123",
                 cid="testcid",
@@ -454,7 +454,7 @@ class TestDescribeRepo:
             collections=["app.bsky.feed.post", "app.bsky.actor.profile"],
             handle_is_correct=True,
         )
-        mock_client.com.atproto.repo.describe_repo = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.describe_repo = AsyncMock(
             return_value=mock_response
         )
 
@@ -482,7 +482,7 @@ class TestDescribeRepo:
             collections=["app.bsky.feed.post"],
             handle_is_correct=True,
         )
-        mock_client_no_auth.com.atproto.repo.describe_repo = AsyncMock(  # type: ignore[attr-defined]
+        mock_client_no_auth.com.atproto.repo.describe_repo = AsyncMock(
             return_value=mock_response
         )
 
@@ -501,10 +501,10 @@ class TestDeleteRecordMissing:
     """
 
     async def test_missing_record_raises(self, mock_client: AsyncClient) -> None:
-        mock_client.com.atproto.repo.get_record = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.get_record = AsyncMock(
             side_effect=Exception("RecordNotFound: Could not locate record: at://...")
         )
-        mock_client.com.atproto.repo.delete_record = AsyncMock()  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.delete_record = AsyncMock()
 
         with pytest.raises(RecordNotFoundError, match="no record at"):
             await delete_record(mock_client, "app.bsky.feed.post/missing")
@@ -515,10 +515,10 @@ class TestDeleteRecordMissing:
         self, mock_client: AsyncClient
     ) -> None:
         """an auth/network failure must not be reported as a missing record."""
-        mock_client.com.atproto.repo.get_record = AsyncMock(  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.get_record = AsyncMock(
             side_effect=Exception("BadJwtSignature")
         )
-        mock_client.com.atproto.repo.delete_record = AsyncMock()  # type: ignore[attr-defined]
+        mock_client.com.atproto.repo.delete_record = AsyncMock()
 
         with pytest.raises(Exception, match="BadJwtSignature"):
             await delete_record(mock_client, "app.bsky.feed.post/abc123")
