@@ -204,3 +204,134 @@ async def test_ls_prints_space_refs_and_marks_authority(mocker, capsys) -> None:
     out = capsys.readouterr().out
     assert "at:space/did:plc:a/com.example.t/s (authority)" in out
     assert "at:space/did:plc:b/com.example.t/s\n" in out
+
+
+class TestSpaceWrites:
+    """procedures POST to the caller's own PDS with the session token."""
+
+    @pytest.fixture
+    def sent(self, mocker) -> list[httpx.Request]:
+        requests: list[httpx.Request] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            requests.append(request)
+            if request.url.path.endswith("deleteRecord"):
+                return httpx.Response(200)
+            if (
+                request.url.path.endswith("putMembers")
+                and b"did:plc:nope" in request.content
+            ):
+                return httpx.Response(
+                    400,
+                    json={"error": "PolicyMismatch", "message": "not a memberspace"},
+                )
+            return httpx.Response(
+                200, json={"uri": "at:space/x", "cid": "bafy", "space": "at:space/x"}
+            )
+
+        real = httpx.AsyncClient
+        mocker.patch(
+            "pdsx._internal.permissioned.httpx.AsyncClient",
+            lambda **kw: real(transport=httpx.MockTransport(handler), **kw),
+        )
+        mocker.patch("pdsx._internal.permissioned.reject_private_host")
+        return requests
+
+    async def test_create_space_sends_type_policy_and_key(self, sent) -> None:
+        import json
+
+        from pdsx._internal.permissioned import build_policy, create_space
+
+        await create_space(
+            _client(),
+            PDS,
+            space_type="com.example.forum",
+            policy=build_policy("memberspace", public_read=True),
+            skey="general",
+        )
+        (request,) = sent
+        assert request.url == f"{PDS}/xrpc/com.atproto.space.createSpace"
+        assert request.headers["authorization"] == "Bearer jwt-token"
+        assert json.loads(request.content) == {
+            "spaceType": "com.example.forum",
+            "skey": "general",
+            "policy": {
+                "$type": "com.atproto.memberspace.policy",
+                "publicRead": True,
+                "publicWrite": False,
+                "publishPolicy": False,
+                "publishMembers": False,
+            },
+        }
+
+    async def test_write_picks_create_put_or_delete(self, sent) -> None:
+        import json
+
+        from pdsx._internal.permissioned import write_space_record
+
+        space = "at:space/did:plc:a/com.example.forum/general"
+        post = "com.example.forum.post"
+        await write_space_record(
+            _client(),
+            PDS,
+            space=space,
+            repo="did:plc:b",
+            collection=post,
+            record={"text": "hi"},
+        )
+        await write_space_record(
+            _client(),
+            PDS,
+            space=space,
+            repo="did:plc:b",
+            collection=post,
+            record={"text": "hi"},
+            rkey="r1",
+        )
+        deleted = await write_space_record(
+            _client(),
+            PDS,
+            space=space,
+            repo="did:plc:b",
+            collection=post,
+            rkey="r1",
+            delete=True,
+        )
+        assert deleted == {}
+        assert [r.url.path.rsplit(".", 1)[1] for r in sent] == [
+            "createRecord",
+            "putRecord",
+            "deleteRecord",
+        ]
+        assert json.loads(sent[0].content)["record"] == {
+            "$type": "com.example.forum.post",
+            "text": "hi",
+        }
+        assert "record" not in json.loads(sent[2].content)
+
+    async def test_refusal_names_the_error(self, sent) -> None:
+        from pdsx._internal.permissioned import put_members
+
+        with pytest.raises(SpaceQueryError, match="PolicyMismatch: not a memberspace"):
+            await put_members(
+                _client(),
+                PDS,
+                space="at:space/x",
+                members=[{"did": "did:plc:nope", "read": True, "write": True}],
+            )
+
+    def test_policies(self) -> None:
+        from pdsx._internal.permissioned import build_policy
+
+        assert build_policy("personalspace") == {
+            "$type": "com.atproto.personalspace.policy"
+        }
+        assert build_policy("managedspace", managing_app="did:web:app#mod") == {
+            "$type": "com.atproto.managedspace.policy",
+            "managingApp": "did:web:app#mod",
+            "publishPolicy": False,
+        }
+        with pytest.raises(ValueError):
+            build_policy("managedspace")
+        with pytest.raises(ValueError):
+            build_policy("groupspace")
