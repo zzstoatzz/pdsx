@@ -57,6 +57,7 @@ from pdsx.mcp.client import (
     resolve_pds_url,
 )
 from pdsx.mcp.middleware import AtprotoAuthMiddleware
+from pdsx.mcp.spaces import register_space_tools
 
 # response size limits to prevent context flooding in LLM clients
 MAX_LIMIT = 100  # the PDS's own listRecords ceiling; paginate for more
@@ -88,6 +89,8 @@ mcp.add_middleware(AtprotoAuthMiddleware())
 
 if account_tools_enabled():
     register_account_tools(mcp)
+
+register_space_tools(mcp)
 
 
 def _clean_value(value: Any) -> dict[str, Any]:

@@ -11,17 +11,29 @@ import pytest
 
 from pdsx.mcp import accounts, client
 
-PROD_TOOLS = [
-    "create_record",
-    "delete_record",
-    "describe_repo",
-    "get_record",
-    "identity_history",
-    "list_records",
-    "query",
-    "update_record",
-    "whoami",
-]
+PROD_TOOLS = sorted(
+    [
+        "create_record",
+        "delete_record",
+        "describe_repo",
+        "get_record",
+        "identity_history",
+        "list_records",
+        "query",
+        "update_record",
+        "whoami",
+        "list_spaces",
+        "create_space",
+        "get_space",
+        "delete_space",
+        "put_space_record",
+        "delete_space_record",
+        "list_space_records",
+        "put_space_members",
+        "remove_space_members",
+        "list_space_members",
+    ]
+)
 ACCOUNT_TOOLS = ["create_account", "delete_account", "request_account_delete"]
 
 

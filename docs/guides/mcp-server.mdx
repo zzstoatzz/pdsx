@@ -110,11 +110,17 @@ the MCP server exposes nine tools:
 | `update_record` | always | update an existing record |
 | `delete_record` | always | delete a record |
 | `whoami` | always | show the authenticated identity |
+| `list_spaces` | always | the spaces you are the authority of or have written to |
+| `create_space` | always | make a space under a personalspace, memberspace or managedspace policy |
+| `get_space` / `delete_space` | always | read or delete a space you are the authority of |
+| `put_space_record` / `delete_space_record` | always | write or delete a record in your own repo in a space |
+| `list_space_records` | always | read one account's repo in a space; anyone else's is read with a space credential |
+| `put_space_members` / `remove_space_members` / `list_space_members` | always | manage a memberspace's member list |
 
-<Note>
-permissioned data (`pdsx spaces …`) is **CLI only** — there are no MCP tools for
-`com.atproto.space.*` while the proposal is still experimental.
-</Note>
+space tools address a space by its ref, `at:space/<authority>/<type>/<skey>`.
+reading your own repo uses your session. reading anyone else's gets a space
+credential from the space host, which refuses unless the space's policy lets
+you read.
 
 ### read operations
 
