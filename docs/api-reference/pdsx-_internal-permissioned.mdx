@@ -23,7 +23,7 @@ Proposal: https://github.com/bluesky-social/proposals/tree/main/0016-permissione
 
 ## Functions
 
-### `access_jwt` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L74" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `access_jwt` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L81" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 ```python
 access_jwt(client: AsyncClient) -> str
@@ -37,7 +37,7 @@ has no ``access_jwt``, so reading it from there fails *after* a successful
 login and looks like missing credentials.
 
 
-### `_is_unsupported` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L88" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `_is_unsupported` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L95" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 ```python
 _is_unsupported(exc: httpx.HTTPStatusError) -> bool
@@ -47,7 +47,7 @@ _is_unsupported(exc: httpx.HTTPStatusError) -> bool
 does this response mean "this PDS doesn't do permissioned data"?
 
 
-### `space_query` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L101" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `space_query` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L108" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 ```python
 space_query(client: AsyncClient, nsid: str, pds_url: str, params: dict[str, Any] | None = None) -> dict[str, Any]
@@ -61,7 +61,7 @@ issue an authenticated permissioned-data query.
 - `PermissionedDataUnsupported`: if the PDS does not serve the namespace
 
 
-### `space_procedure` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L125" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `space_procedure` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L132" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 ```python
 space_procedure(client: AsyncClient, nsid: str, pds_url: str, body: dict[str, Any], timeout: float = 10.0) -> dict[str, Any]
@@ -76,7 +76,7 @@ issue an authenticated permissioned-data procedure (HTTP POST) on the caller's o
 - `SpaceQueryError`: if the PDS served the method and refused the request
 
 
-### `build_policy` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L163" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `build_policy` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L170" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 ```python
 build_policy(policy: str) -> dict[str, Any]
@@ -90,7 +90,7 @@ publish flags and an optional app allowlist. managedspace names the app
 (`did#serviceId`) whose checkAccess decides each request.
 
 
-### `_describe_error` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L200" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `_describe_error` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L207" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 ```python
 _describe_error(exc: httpx.HTTPStatusError) -> str
@@ -102,7 +102,7 @@ render an atproto error body as one readable line.
 The raw httpx message is a URL dump with the actual reason buried in it.
 
 
-### `supports_permissioned_data` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L214" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `supports_permissioned_data` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L221" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 ```python
 supports_permissioned_data(client: AsyncClient, pds_url: str) -> bool
@@ -114,7 +114,7 @@ probe whether a PDS serves the permissioned-data namespace.
 Uses listSpaces, which is read-only and scoped to the authenticated actor.
 
 
-### `list_spaces` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L226" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `list_spaces` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L233" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 ```python
 list_spaces(client: AsyncClient, pds_url: str) -> dict[str, Any]
@@ -127,7 +127,7 @@ Being named in a space's member list does not put it here — that is
 management policy state, not actor-local space state.
 
 
-### `list_space_records` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L250" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `list_space_records` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L257" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 ```python
 list_space_records(client: AsyncClient, pds_url: str) -> dict[str, Any]
@@ -140,7 +140,7 @@ Values are returned by default, per the proposal; pass exclude_values to
 get just collection/rkey/cid without materializing record JSON.
 
 
-### `get_space_record` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L276" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `get_space_record` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L283" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 ```python
 get_space_record(client: AsyncClient, pds_url: str) -> dict[str, Any]
@@ -150,7 +150,7 @@ get_space_record(client: AsyncClient, pds_url: str) -> dict[str, Any]
 get a single record from a permissioned space.
 
 
-### `create_space` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L294" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `create_space` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L301" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 ```python
 create_space(client: AsyncClient, pds_url: str) -> dict[str, Any]
@@ -160,7 +160,7 @@ create_space(client: AsyncClient, pds_url: str) -> dict[str, Any]
 create a space with the authenticated account as its authority.
 
 
-### `get_space` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L309" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `get_space` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L316" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 ```python
 get_space(client: AsyncClient, pds_url: str) -> dict[str, Any]
@@ -170,7 +170,7 @@ get_space(client: AsyncClient, pds_url: str) -> dict[str, Any]
 get a space and its policy. only its authority may ask.
 
 
-### `delete_space` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L314" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `delete_space` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L321" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 ```python
 delete_space(client: AsyncClient, pds_url: str) -> dict[str, Any]
@@ -180,7 +180,7 @@ delete_space(client: AsyncClient, pds_url: str) -> dict[str, Any]
 delete a space the authenticated account is the authority of.
 
 
-### `write_space_record` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L321" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `write_space_record` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L328" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 ```python
 write_space_record(client: AsyncClient, pds_url: str) -> dict[str, Any]
@@ -193,7 +193,7 @@ writes always land in the caller's repo on the caller's PDS, whoever the
 space's authority is.
 
 
-### `put_members` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L355" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `put_members` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L362" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 ```python
 put_members(client: AsyncClient, pds_url: str) -> dict[str, Any]
@@ -203,7 +203,7 @@ put_members(client: AsyncClient, pds_url: str) -> dict[str, Any]
 add members to a memberspace, or change their read/write access.
 
 
-### `remove_members` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L368" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `remove_members` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L375" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 ```python
 remove_members(client: AsyncClient, pds_url: str) -> dict[str, Any]
@@ -213,7 +213,7 @@ remove_members(client: AsyncClient, pds_url: str) -> dict[str, Any]
 remove members from a memberspace.
 
 
-### `list_members` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L377" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `list_members` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L384" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 ```python
 list_members(client: AsyncClient, pds_url: str) -> dict[str, Any]
@@ -223,9 +223,48 @@ list_members(client: AsyncClient, pds_url: str) -> dict[str, Any]
 list a memberspace's members. only its authority may ask.
 
 
+### `space_authority` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L413" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+
+```python
+space_authority(space: str) -> str
+```
+
+
+the authority DID of an `at:space/{did}/{type}/{skey}` ref.
+
+
+### `p256_did_key` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L457" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+
+```python
+p256_did_key(key: ec.EllipticCurvePrivateKey) -> str
+```
+
+### `authorize_space` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L464" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+
+```python
+authorize_space(client: AsyncClient, pds_url: str) -> SpaceCredential
+```
+
+
+get a credential to read every repo in a space, as the signed-in account.
+
+the account's PDS mints the delegation token only if its session may read
+the space; the space host then checks the account against the policy.
+
+
+### `read_space_repo` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L496" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+
+```python
+read_space_repo(credential: SpaceCredential) -> dict[str, Any]
+```
+
+
+list records (or get one, with rkey) from `repo`'s repo in a space, on that repo's own PDS.
+
+
 ## Classes
 
-### `PermissionedDataUnsupported` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L54" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `PermissionedDataUnsupported` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L61" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 
 the target PDS does not serve `com.atproto.space.*`.
@@ -234,17 +273,34 @@ Either the implementation lacks permissioned data entirely or an operator
 has disabled it. Both are reported the same way upstream.
 
 
-### `NotAuthenticated` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L62" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `NotAuthenticated` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L69" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 
 permissioned-data reads require an authenticated session.
 
 
-### `SpaceQueryError` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L66" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+### `SpaceQueryError` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L73" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
 
 
 the PDS served the method and rejected the request.
 
 Distinct from PermissionedDataUnsupported: the namespace works, this
 particular call did not (missing space, missing record, no access).
+
+
+### `SpaceCredential` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L428" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+
+
+a space credential and the P-256 key it is bound to.
+
+
+**Methods:**
+
+#### `headers` <sup><a href="https://github.com/zzstoatzz/pdsx/blob/main/src/pdsx/_internal/permissioned.py#L435" target="_blank"><Icon icon="github" style="width: 14px; height: 14px;" /></a></sup>
+
+```python
+headers(self, audience: str) -> dict[str, str]
+```
+
+headers for one read from the repo owned by `audience` (the authority, at the space host).
 

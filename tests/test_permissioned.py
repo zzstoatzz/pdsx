@@ -335,3 +335,105 @@ class TestSpaceWrites:
             build_policy("managedspace")
         with pytest.raises(ValueError):
             build_policy("groupspace")
+
+
+class TestSpaceCredentialReads:
+    SPACE = "at:space/did:plc:authority/com.example.forum/general"
+
+    def test_space_authority(self) -> None:
+        from pdsx._internal.permissioned import space_authority
+
+        assert space_authority(self.SPACE) == "did:plc:authority"
+        with pytest.raises(ValueError):
+            space_authority("at://did:plc:a/com.example.forum/general")
+
+    def test_signature_verifies_against_the_bound_key(self) -> None:
+        """what a repo host checks: an ES256 signature, by the credential's key, over the RFC 9421 base."""
+        import base64
+
+        from atproto_crypto.verify import verify_signature
+        from cryptography.hazmat.primitives.asymmetric import ec
+
+        from pdsx._internal.permissioned import SpaceCredential, p256_did_key
+
+        key = ec.generate_private_key(ec.SECP256R1())
+        headers = SpaceCredential("cred.jwt", key).headers("did:plc:reader")
+        assert headers["Authorization"] == "Atproto-Space-Credential cred.jwt"
+        assert headers["Signature-Input"] == (
+            'sig=("authorization" "atproto-space-audience");tag="atproto-space-credential"'
+        )
+        base = (
+            b'"authorization": Atproto-Space-Credential cred.jwt\n'
+            b'"atproto-space-audience": did:plc:reader\n'
+            b'"@signature-params": ("authorization" "atproto-space-audience");'
+            b'tag="atproto-space-credential"'
+        )
+        signature = base64.b64decode(
+            headers["Signature"].removeprefix("sig=:").removesuffix(":")
+        )
+        assert len(signature) == 64
+        assert verify_signature(p256_did_key(key), base, signature)
+        assert p256_did_key(key).startswith("did:key:zDn")
+
+    async def test_authorize_then_read_another_repo(self, mocker) -> None:
+        import json
+
+        from pdsx._internal import permissioned
+
+        hosts = {
+            "did:plc:authority": "https://authority.example",
+            "did:plc:writer": "https://writer.example",
+        }
+        mocker.patch.object(
+            permissioned, "discover_pds", AsyncMock(side_effect=hosts.__getitem__)
+        )
+        mocker.patch.object(permissioned, "reject_private_host")
+        q = mocker.patch.object(
+            permissioned, "query", AsyncMock(return_value={"token": "deleg"})
+        )
+        sent: list[httpx.Request] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            sent.append(request)
+            if request.url.path.endswith("authorizeSpaceSync"):
+                return httpx.Response(
+                    200, json={"credential": "cred.jwt", "spaceRev": "3m"}
+                )
+            return httpx.Response(200, json={"records": []})
+
+        real = httpx.AsyncClient
+        mocker.patch.object(
+            permissioned.httpx,
+            "AsyncClient",
+            lambda **kw: real(transport=httpx.MockTransport(handler), **kw),
+        )
+        credential = await permissioned.authorize_space(
+            _client(), PDS, space=self.SPACE
+        )
+        assert q.await_args.args[:3] == (
+            "com.atproto.space.getDelegationToken",
+            PDS,
+            {"space": self.SPACE},
+        )
+        assert q.await_args.kwargs["auth_token"] == "jwt-token"
+        authorize = sent[0]
+        assert (
+            str(authorize.url)
+            == "https://authority.example/xrpc/com.atproto.space.authorizeSpaceSync"
+        )
+        assert "authorization" not in authorize.headers
+        body = json.loads(authorize.content)
+        assert body["delegationToken"] == "deleg"
+        assert body["credentialKey"] == permissioned.p256_did_key(credential.key)
+
+        await permissioned.read_space_repo(
+            credential,
+            space=self.SPACE,
+            repo="did:plc:writer",
+            collection="com.example.forum.post",
+        )
+        read = sent[1]
+        assert read.url.host == "writer.example"
+        assert read.url.path == "/xrpc/com.atproto.space.listRecords"
+        assert read.headers["atproto-space-audience"] == "did:plc:writer"
+        assert read.headers["authorization"] == "Atproto-Space-Credential cred.jwt"

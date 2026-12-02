@@ -15,12 +15,19 @@ Proposal: https://github.com/bluesky-social/proposals/tree/main/0016-permissione
 
 from __future__ import annotations
 
+import base64
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 import httpx
+from atproto_crypto.consts import P256_JWT_ALG
+from atproto_crypto.did import format_did_key
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 
 from pdsx._internal.operations import query
-from pdsx._internal.resolution import reject_private_host, require_origin
+from pdsx._internal.resolution import discover_pds, reject_private_host, require_origin
 
 if TYPE_CHECKING:
     from atproto import AsyncClient
@@ -387,3 +394,141 @@ async def list_members(
     if cursor:
         params["cursor"] = cursor
     return await space_query(client, LIST_MEMBERS, pds_url, params)
+
+
+# -- reading another account's repo in a space -------------------------------------------------------
+#
+# a session only reads its own space repo. anything else takes a space credential: the reader's own PDS
+# issues a one-use delegation token, the space host (the authority's PDS) exchanges it for a short-lived
+# credential bound to a fresh P-256 key, and each read carries the credential plus an RFC 9421 signature
+# over it and the repo owner's DID.
+
+GET_DELEGATION_TOKEN = "com.atproto.space.getDelegationToken"
+AUTHORIZE_SPACE_SYNC = "com.atproto.space.authorizeSpaceSync"
+CREDENTIAL_SIGNATURE_INPUT = (
+    '("authorization" "atproto-space-audience");tag="atproto-space-credential"'
+)
+
+
+def space_authority(space: str) -> str:
+    """the authority DID of an `at:space/{did}/{type}/{skey}` ref."""
+    parts = space.removeprefix("at:space/").split("/")
+    if (
+        not space.startswith("at:space/")
+        or len(parts) < 3
+        or not parts[0].startswith("did:")
+    ):
+        raise ValueError(
+            f"not a space ref: {space!r} (expected at:space/<did>/<type>/<skey>)"
+        )
+    return parts[0]
+
+
+@dataclass
+class SpaceCredential:
+    """a space credential and the P-256 key it is bound to."""
+
+    credential: str
+    key: ec.EllipticCurvePrivateKey
+    space_rev: str | None = None
+
+    def headers(self, audience: str) -> dict[str, str]:
+        """headers for one read from the repo owned by `audience` (the authority, at the space host)."""
+        authorization = f"Atproto-Space-Credential {self.credential}"
+        base = "\n".join(
+            (
+                f'"authorization": {authorization}',
+                f'"atproto-space-audience": {audience}',
+                f'"@signature-params": {CREDENTIAL_SIGNATURE_INPUT}',
+            )
+        ).encode()
+        r, s = decode_dss_signature(self.key.sign(base, ec.ECDSA(hashes.SHA256())))
+        n = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
+        s = min(s, n - s)
+        signature = r.to_bytes(32, "big") + s.to_bytes(32, "big")
+        return {
+            "Authorization": authorization,
+            "Atproto-Space-Audience": audience,
+            "Signature-Input": f"sig={CREDENTIAL_SIGNATURE_INPUT}",
+            "Signature": f"sig=:{base64.b64encode(signature).decode()}:",
+        }
+
+
+def p256_did_key(key: ec.EllipticCurvePrivateKey) -> str:
+    public = key.public_key().public_bytes(
+        serialization.Encoding.X962, serialization.PublicFormat.CompressedPoint
+    )
+    return format_did_key(P256_JWT_ALG, public)
+
+
+async def authorize_space(
+    client: AsyncClient, pds_url: str, *, space: str, timeout: float = 10.0
+) -> SpaceCredential:
+    """get a credential to read every repo in a space, as the signed-in account.
+
+    the account's PDS mints the delegation token only if its session may read
+    the space; the space host then checks the account against the policy.
+    """
+    delegation = await space_query(
+        client, GET_DELEGATION_TOKEN, pds_url, {"space": space}
+    )
+    host = await discover_pds(space_authority(space))
+    require_origin(host)
+    reject_private_host(host)
+    key = ec.generate_private_key(ec.SECP256R1())
+    async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as http:
+        response = await http.post(
+            f"{host.rstrip('/')}/xrpc/{AUTHORIZE_SPACE_SYNC}",
+            json={
+                "space": space,
+                "credentialKey": p256_did_key(key),
+                "delegationToken": delegation["token"],
+            },
+        )
+    try:
+        response.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        raise SpaceQueryError(f"space host refused: {_describe_error(exc)}") from exc
+    body = response.json()
+    return SpaceCredential(body["credential"], key, body.get("spaceRev"))
+
+
+async def read_space_repo(
+    credential: SpaceCredential,
+    *,
+    space: str,
+    repo: str,
+    collection: str | None = None,
+    rkey: str | None = None,
+    limit: int = 50,
+    cursor: str | None = None,
+    timeout: float = 10.0,
+) -> dict[str, Any]:
+    """list records (or get one, with rkey) from `repo`'s repo in a space, on that repo's own PDS."""
+    host = await discover_pds(repo)
+    require_origin(host)
+    reject_private_host(host)
+    params: dict[str, Any] = {"space": space, "repo": repo}
+    if rkey:
+        if not collection:
+            raise ValueError("getting one space record needs its collection and rkey")
+        nsid = GET_RECORD
+        params.update(collection=collection, rkey=rkey)
+    else:
+        nsid = LIST_RECORDS
+        params["limit"] = limit
+        if collection:
+            params["collection"] = collection
+        if cursor:
+            params["cursor"] = cursor
+    async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as http:
+        response = await http.get(
+            f"{host.rstrip('/')}/xrpc/{nsid}",
+            params=params,
+            headers=credential.headers(repo),
+        )
+    try:
+        response.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        raise SpaceQueryError(_describe_error(exc)) from exc
+    return response.json()
