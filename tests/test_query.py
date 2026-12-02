@@ -543,3 +543,25 @@ async def test_list_records_oversized_page_can_retry_without_losing_records(
     assert first["results"][0]["value"]["reply"]["parent"] == "at://x/post/parent"
     assert second["cursor"] is None
     assert calls == [(3, None), (2, None), (2, "opaque-next")]
+
+
+class TestSandboxOverrides:
+    """a local sandbox runs its PDS and PLC on private addresses."""
+
+    def test_allow_private_hosts(self, monkeypatch):
+        monkeypatch.setenv("PDSX_ALLOW_PRIVATE_HOSTS", "1")
+        reject_private_host("http://127.0.0.1")
+
+    def test_only_exact_opt_in(self, monkeypatch):
+        monkeypatch.setenv("PDSX_ALLOW_PRIVATE_HOSTS", "true")
+        with pytest.raises(ValueError):
+            reject_private_host("http://127.0.0.1")
+
+    def test_resolver_reads_sandbox_plc(self, monkeypatch):
+        from pdsx._internal.resolution import id_resolver
+
+        monkeypatch.setenv("PDSX_PLC_DIRECTORY", "https://plc.sandbox.test/")
+        assert (
+            vars(id_resolver().did._methods["plc"])["_plc_url"]
+            == "https://plc.sandbox.test"
+        )

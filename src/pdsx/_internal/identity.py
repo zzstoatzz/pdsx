@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -10,19 +9,12 @@ import httpx
 from atproto_core.exceptions import AtProtocolError
 from atproto_identity.resolver import AsyncIdResolver
 
-from pdsx._internal.resolution import reject_private_host
+from pdsx._internal.resolution import id_resolver, plc_directory, reject_private_host
 from pdsx._internal.verify import (
     RecordProof,
     verify_plc_log,
     verify_record_proof,
 )
-
-PLC_DIRECTORY = "https://plc.directory"
-
-
-def plc_directory() -> str:
-    """the PLC directory to read audit logs from. a sandbox with its own PLC sets PDSX_PLC_DIRECTORY."""
-    return (os.environ.get("PDSX_PLC_DIRECTORY") or PLC_DIRECTORY).rstrip("/")
 
 
 @dataclass
@@ -48,7 +40,7 @@ async def verify_identity(
     anyone can put any handle in their own DID document, and a DNS record
     can point at any DID.
     """
-    resolver = resolver or AsyncIdResolver()
+    resolver = resolver or id_resolver()
     claimed_handle = None if repo.startswith("did:") else repo.lower()
     if claimed_handle:
         did = await resolver.handle.resolve(claimed_handle)
@@ -97,7 +89,7 @@ async def fetch_record_proof(
 
     the signing key and PDS come from the DID document, never from the PDS.
     """
-    resolver = resolver or AsyncIdResolver()
+    resolver = resolver or id_resolver()
     try:
         doc = await resolver.did.resolve(did)
         if doc is None:

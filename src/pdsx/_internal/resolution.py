@@ -3,11 +3,25 @@
 from __future__ import annotations
 
 import ipaddress
+import os
 import socket
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
 from atproto_identity.resolver import AsyncIdResolver
+
+PLC_DIRECTORY = "https://plc.directory"
+
+
+def plc_directory() -> str:
+    """the PLC directory DIDs resolve through. a sandbox with its own PLC sets PDSX_PLC_DIRECTORY."""
+    return (os.environ.get("PDSX_PLC_DIRECTORY") or PLC_DIRECTORY).rstrip("/")
+
+
+def id_resolver() -> AsyncIdResolver:
+    """an identity resolver that reads DID documents from plc_directory()."""
+    return AsyncIdResolver(plc_url=plc_directory())
+
 
 # handles this process created itself (pdsx.mcp.accounts). a sandbox PDS's
 # handles usually don't resolve through public DNS, but the PDS told us the DID.
@@ -65,6 +79,9 @@ def reject_private_host(base_url: str) -> None:
     host = urlparse(base_url).hostname
     if not host:
         raise ValueError(f"could not parse host from url: {base_url!r}")
+    if os.environ.get("PDSX_ALLOW_PRIVATE_HOSTS") == "1":
+        # a local sandbox network (its PDS and PLC live on private addresses)
+        return
 
     try:
         infos = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
@@ -123,7 +140,7 @@ async def resolve_repo_did(repo: str) -> str:
         return repo
     if repo.lower() in _pinned_handles:
         return _pinned_handles[repo.lower()]
-    did = await AsyncIdResolver().handle.resolve(repo)
+    did = await id_resolver().handle.resolve(repo)
     if not did:
         raise ValueError(f"could not resolve handle: {repo}")
     return did
@@ -141,7 +158,7 @@ async def discover_pds(repo: str) -> str:
     Raises:
         ValueError: if handle cannot be resolved or PDS not found
     """
-    resolver = AsyncIdResolver()
+    resolver = id_resolver()
 
     did = await resolve_repo_did(repo)
 

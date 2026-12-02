@@ -7,7 +7,6 @@ import httpx
 import jq
 from atproto_core.exceptions import AtProtocolError
 from atproto_core.nsid import validate_nsid
-from atproto_identity.resolver import AsyncIdResolver
 from fastmcp import FastMCP
 
 from pdsx._internal.identity import (
@@ -39,6 +38,7 @@ from pdsx._internal.operations import (
 from pdsx._internal.resolution import (
     URIParts,
     discover_pds,
+    id_resolver,
     normalize_service_url,
 )
 from pdsx.mcp._types import (
@@ -632,7 +632,7 @@ async def _verified_record(uri: str, repo: str | None) -> RecordResponse:
     parts = URIParts.from_uri(uri, repo)
     did = parts.repo
     if not did.startswith("did:"):
-        resolved = await AsyncIdResolver().handle.resolve(did.lower())
+        resolved = await id_resolver().handle.resolve(did.lower())
         if not resolved:
             raise ValueError(f"could not resolve handle: {did}")
         did = resolved
@@ -665,7 +665,7 @@ async def identity_history(repo: str) -> dict[str, Any]:
     """
     did = repo
     if not repo.startswith("did:"):
-        did = await AsyncIdResolver().handle.resolve(repo.lower())
+        did = await id_resolver().handle.resolve(repo.lower())
         if not did:
             raise ValueError(f"could not resolve handle: {repo}")
     try:
