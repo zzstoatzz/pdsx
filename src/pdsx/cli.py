@@ -276,8 +276,9 @@ async def cmd_spaces_list(
         console.print("[dim]no spaces[/dim]")
         return 0
     for space in spaces:
-        owner = " [dim](owner)[/dim]" if space.get("isOwner") else ""
-        console.print(f"{space.get('uri')}{owner}")
+        # spaceRev is only sent to the space's authority
+        owner = " [dim](authority)[/dim]" if space.get("spaceRev") else ""
+        console.print(f"{space.get('space')}{owner}")
     if result.get("cursor"):
         console.print(f"\n[dim]cursor: {result['cursor']}[/dim]")
     return 0

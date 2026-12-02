@@ -135,7 +135,7 @@ async def list_spaces(
     client: AsyncClient,
     pds_url: str,
     *,
-    did: str | None = None,
+    space_did: str | None = None,
     space_type: str | None = None,
     limit: int = 50,
     cursor: str | None = None,
@@ -146,10 +146,10 @@ async def list_spaces(
     management policy state, not actor-local space state.
     """
     params: dict[str, Any] = {"limit": limit}
-    if did:
-        params["did"] = did
+    if space_did:
+        params["spaceDid"] = space_did
     if space_type:
-        params["type"] = space_type
+        params["spaceType"] = space_type
     if cursor:
         params["cursor"] = cursor
     return await space_query(client, LIST_SPACES, pds_url, params)

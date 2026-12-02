@@ -133,12 +133,16 @@ class TestListSpacesParams:
             "pdsx._internal.permissioned.query", AsyncMock(return_value={"spaces": []})
         )
         await list_spaces(
-            _client(), PDS, did="did:plc:a", space_type="com.example.t", cursor="c"
+            _client(),
+            PDS,
+            space_did="did:plc:a",
+            space_type="com.example.t",
+            cursor="c",
         )
         assert q.await_args.args[2] == {
             "limit": 50,
-            "did": "did:plc:a",
-            "type": "com.example.t",
+            "spaceDid": "did:plc:a",
+            "spaceType": "com.example.t",
             "cursor": "c",
         }
 
@@ -178,3 +182,25 @@ class TestCommandDegradation:
             rkey="r",
         )
         assert code == 1
+
+
+async def test_ls_prints_space_refs_and_marks_authority(mocker, capsys) -> None:
+    """spaceView carries the ref in `space`; only the authority gets spaceRev."""
+    from pdsx import cli
+
+    mocker.patch.object(
+        cli,
+        "list_spaces",
+        AsyncMock(
+            return_value={
+                "spaces": [
+                    {"space": "at:space/did:plc:a/com.example.t/s", "spaceRev": "3m"},
+                    {"space": "at:space/did:plc:b/com.example.t/s", "repoRev": "3m"},
+                ]
+            }
+        ),
+    )
+    assert await cli.cmd_spaces_list(_client(), PDS) == 0
+    out = capsys.readouterr().out
+    assert "at:space/did:plc:a/com.example.t/s (authority)" in out
+    assert "at:space/did:plc:b/com.example.t/s\n" in out
