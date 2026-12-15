@@ -1,13 +1,14 @@
 ---
 name: experimental-spaces
-description: Read permissioned data (com.atproto.space.*) with pdsx. Experimental and served by almost no PDS — use when working with private records in a space, or when you need to know whether a given PDS supports permissioned data at all.
+description: Read permissioned data (com.atproto.space.*) with pdsx. Experimental; needs a PDS that serves spaces and a session from the account password (app passwords are refused) — use when working with private records in a space, or when you need to know whether a given PDS supports permissioned data at all.
 user-invocable: true
 ---
 
 # experimental: permissioned spaces
 
 > **Experimental.** The [permissioned-data proposal][proposal] is still moving,
-> and almost no PDS implements it. Expect the shape of this to change.
+> and many PDSes do not serve it yet (the reference PDS does since December 2026).
+> Expect the shape of this to change.
 
 [proposal]: https://github.com/bluesky-social/proposals/tree/main/0016-permissioned-data
 
@@ -26,6 +27,12 @@ pdsx spaces get --space <uri> --repo <did> --collection <nsid> --rkey <rkey>
 
 All of these require authentication. Reads are scoped to the authenticated
 account.
+
+**App passwords do not work.** The PDS refuses every `com.atproto.space.*` call
+from an app-password session, privileged or not, with `InvalidToken: Bad token
+scope`. pdsx detects an app-password session and stops before the request.
+Sign in with the account password to use spaces
+([atproto docs](https://atproto.com/guides/private-app-tutorial#prerequisites)).
 
 ## most PDSes will say no — and that's a normal answer
 

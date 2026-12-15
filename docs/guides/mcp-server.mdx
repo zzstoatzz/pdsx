@@ -122,6 +122,11 @@ reading your own repo uses your session. reading anyone else's gets a space
 credential from the space host, which refuses unless the space's policy lets
 you read.
 
+space tools do not work with an app password. the PDS refuses every
+`com.atproto.space.*` call from an app-password session, even a privileged one,
+so pdsx stops before the request and says so. to use spaces, sign in with the
+account password ([atproto docs](https://atproto.com/guides/private-app-tutorial#prerequisites)).
+
 ### read operations
 
 read operations work without authentication when you specify a `repo`:

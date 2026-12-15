@@ -8,6 +8,7 @@ import httpx
 import pytest
 
 from pdsx._internal.permissioned import (
+    AppPasswordRefused,
     NotAuthenticated,
     PermissionedDataUnsupported,
     SpaceQueryError,
@@ -43,6 +44,50 @@ class TestAccessJwt:
     def test_missing_session_raises(self) -> None:
         with pytest.raises(NotAuthenticated):
             access_jwt(_client(None))
+
+
+def _jwt(scope: str) -> str:
+    """an unsigned JWT carrying `scope`, shaped like a PDS session token."""
+    import base64
+    import json
+
+    def part(obj: dict) -> str:
+        return base64.urlsafe_b64encode(json.dumps(obj).encode()).rstrip(b"=").decode()
+
+    return f"{part({'alg': 'ES256K'})}.{part({'scope': scope, 'sub': 'did:plc:x'})}.sig"
+
+
+class TestAppPasswords:
+    """the PDS refuses every space call from an app-password session ("Bad token scope")."""
+
+    @pytest.mark.parametrize(
+        "scope", ["com.atproto.appPass", "com.atproto.appPassPrivileged"]
+    )
+    def test_app_password_session_refused_before_any_request(self, scope) -> None:
+        with pytest.raises(AppPasswordRefused, match="do not accept app passwords"):
+            access_jwt(_client(_jwt(scope)))
+
+    def test_full_session_passes(self) -> None:
+        token = _jwt("com.atproto.access")
+        assert access_jwt(_client(token)) == token
+
+    async def test_app_password_list_spaces_never_hits_the_pds(self, mocker) -> None:
+        sent = mocker.patch("pdsx._internal.permissioned.query", new=AsyncMock())
+        with pytest.raises(AppPasswordRefused):
+            await list_spaces(_client(_jwt("com.atproto.appPass")), PDS)
+        sent.assert_not_called()
+
+    async def test_server_bad_token_scope_names_the_cause(self, mocker) -> None:
+        mocker.patch(
+            "pdsx._internal.permissioned.query",
+            new=AsyncMock(
+                side_effect=_http_error(
+                    400, '{"error":"InvalidToken","message":"Bad token scope"}'
+                )
+            ),
+        )
+        with pytest.raises(SpaceQueryError, match="not an app password"):
+            await list_spaces(_client(), PDS)
 
 
 class TestUnsupportedDetection:

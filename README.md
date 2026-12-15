@@ -70,7 +70,7 @@ claude --plugin-dir .
 |-------|-------------------|
 | `/pdsx:reading-records` | inspecting what an account published, pulling records out of a PDS, fetching blob content, or exploring an unfamiliar lexicon |
 | `/pdsx:writing-records` | creating, updating or deleting records, uploading blobs, running batch operations, or checking that a write did what you meant |
-| `/pdsx:experimental-spaces` | working with permissioned data (`com.atproto.space.*`) — experimental, and served by almost no PDS |
+| `/pdsx:experimental-spaces` | working with permissioned data (`com.atproto.space.*`) — experimental; needs a PDS that serves spaces and a session from the account password |
 
 they load on demand, so installing all three costs nothing until one is relevant.
 
@@ -85,7 +85,7 @@ CLI when you need something it doesn't expose:
 | arbitrary read-only XRPC | MCP `query` tool |
 | batch operations over JSONL, with concurrency | CLI — `create`/`update`/`rm` reading stdin |
 | blob upload | CLI — `upload-blob` |
-| permissioned data | CLI — `pdsx spaces …`, no MCP equivalent |
+| permissioned data | MCP space tools, or CLI — `pdsx spaces …` |
 
 ### two things that surprise people
 

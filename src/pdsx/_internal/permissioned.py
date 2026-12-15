@@ -16,6 +16,7 @@ Proposal: https://github.com/bluesky-social/proposals/tree/main/0016-permissione
 from __future__ import annotations
 
 import base64
+import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -78,17 +79,58 @@ class SpaceQueryError(Exception):
     """
 
 
+# an app-password session's access token carries one of these scopes. the reference
+# PDS serves `com.atproto.space.*` only to full-access sessions (and OAuth), so it
+# answers every space call from one of these with `InvalidToken: Bad token scope`,
+# privileged or not.
+APP_PASSWORD_SCOPES = frozenset(
+    {"com.atproto.appPass", "com.atproto.appPassPrivileged"}
+)
+
+APP_PASSWORD_REFUSED = (
+    "spaces do not accept app passwords: the PDS refuses every com.atproto.space.* "
+    "call from an app-password session, even a privileged one. sign in with the "
+    "account password to use spaces "
+    "(https://atproto.com/guides/private-app-tutorial#prerequisites)"
+)
+
+
+class AppPasswordRefused(SpaceQueryError):
+    """the session came from an app password, and spaces refuse app passwords."""
+
+    def __init__(self, message: str = APP_PASSWORD_REFUSED) -> None:
+        super().__init__(message)
+
+
+def token_scope(token: str) -> str | None:
+    """the `scope` claim of a session JWT, read without verifying it (None if unreadable)."""
+    try:
+        payload = token.split(".")[1]
+        claims = json.loads(
+            base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))
+        )
+    except (IndexError, ValueError):
+        return None
+    scope = claims.get("scope") if isinstance(claims, dict) else None
+    return scope if isinstance(scope, str) else None
+
+
 def access_jwt(client: AsyncClient) -> str:
     """pull the session JWT off an authenticated client.
 
     The token lives on ``client._session``; ``client.me`` is a profile view and
     has no ``access_jwt``, so reading it from there fails *after* a successful
     login and looks like missing credentials.
+
+    Raises AppPasswordRefused before any request when the session came from an
+    app password, since the PDS would refuse it with a bare "Bad token scope".
     """
     session = getattr(client, "_session", None)
     token = getattr(session, "access_jwt", None) if session is not None else None
     if not token:
         raise NotAuthenticated("permissioned-data reads require authentication")
+    if token_scope(token) in APP_PASSWORD_SCOPES:
+        raise AppPasswordRefused()
     return token
 
 
@@ -215,6 +257,10 @@ def _describe_error(exc: httpx.HTTPStatusError) -> str:
         return f"{exc.response.status_code} {exc.response.text[:200]}"
     name = body.get("error") or exc.response.status_code
     message = body.get("message")
+    if name == "InvalidToken" and message == "Bad token scope":
+        message += (
+            " (spaces need a session from the account password, not an app password)"
+        )
     return f"{name}: {message}" if message else str(name)
 
 
